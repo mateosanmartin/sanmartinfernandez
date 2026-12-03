@@ -1,6 +1,7 @@
 
 // Importamos Mongoose, que permite trabajar con MongoDB mediante modelos y esquemas.
 import mongoose from 'mongoose';
+import { m } from 'vue-router/dist/options-mLy-8WLF.mjs';
 
 /*
   MODELO PACIENTE
@@ -48,7 +49,9 @@ const PacienteSchema = new mongoose.Schema(
     propac: {type: String, required: true},
 
     // Municipio. Obligatorio.
-    munipac: {type: String, required: true}
+    munipac: {type: String, required: true},
+    
+    rol: {type: String, default: "paciente"}
 },
 {
     /*

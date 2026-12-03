@@ -26,6 +26,7 @@ import fs from "fs";
 import cors from "cors"; //evita bloqueos entre servidores
 import "dotenv/config";
 import mongoose from "mongoose";
+import bcrypt from "bcrypt"
 
 /*
   IMPORTACIÓN DE LOS ROUTERS
@@ -49,6 +50,7 @@ import mongoose from "mongoose";
 import pacientesRutas from "./rutas/pacientes.rutas.js"; //importa el modelo de paciente
 import doctoresRutas from "./rutas/doctores.rutas.js";
 import citasRutas from "./rutas/citas.rutas.js";
+import Usuario from "./modelos/Usuario.js";
 
 /*
   CREAR LA APLICACIÓN EXPRESS
@@ -229,6 +231,20 @@ app.get("/api/especialidades", (req, res) => {
   res.json(datosJson);
 });
 
+async function creaAdmin() {
+  const existeAdmin = await Usuario.findOne({rol: "admin"})
+  if (!existeAdmin) {
+    const passHash = await bcrypt.hash("admin123", 10)
+    await Usuario.create({
+      dniusu: "99999999R",
+      mailusu: "admin@sanidadteis.com",
+      passusu: passHash,
+      rol: "admin"
+    })
+    console.log("Usuario admin creado por defecto")
+  }
+}
+
 
 /*
   FUNCIÓN: iniciaServer()
@@ -275,6 +291,7 @@ async function iniciaServer() {
       dbName: "bbdd",
     });
     console.log("Conectado a MongoDB");
+    await creaAdmin()
     app.listen(PORT, () => {
       console.log(`Servidor funcionando en http://localhost:${PORT}`);
     });

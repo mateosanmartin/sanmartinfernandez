@@ -38,6 +38,8 @@ const DoctorSchema = new mongoose.Schema({
 
     // Especialidad médica del doctor.
     espedoc: {type: String, required: true},
+    
+    rol:{type: String, default: "doctor"}
 },
 {
     // Nombre de la colección donde se guardarán los doctores.
