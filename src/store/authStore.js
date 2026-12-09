@@ -4,11 +4,21 @@ import { defineStore } from "pinia";
 // Clave utilizada para guardar y recuperar los datos de sesión en localStorage.
 const STORAGE_KEY = "auth_sanidad";
 
+function tokenVigente(token) {
+  try {
+    const payload = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    return payload.exp * 1000 > Date.now();
+  } catch { return false; }
+}
+
 // Función que carga los datos de la sesión almacenados en el navegador.
 function cargarSesion() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : {};
+    const sesion = raw ? JSON.parse(raw) : {};
+    if (tokenVigente(sesion.token)) return sesion;
+    localStorage.removeItem(STORAGE_KEY);
+    return {};
   } catch {
     // Si ocurre algún error al recuperar los datos, devuelve un objeto vacío.
     return {};
@@ -24,7 +34,7 @@ export const useauthStore = defineStore("auth", {
     return {
       dniusu: sesion.dniusu || null,
       mailusu: sesion.mailusu || null,
-      rol: sesion.rol || null,
+      rol: sesion.rol ?? null,
       token: sesion.token || null,
     };
   },
@@ -51,6 +61,10 @@ export const useauthStore = defineStore("auth", {
         STORAGE_KEY,
         JSON.stringify({ dniusu, mailusu, rol, token })
       );
+    },
+
+    comprobarSesion() {
+      if (this.token && !tokenVigente(this.token)) this.logout();
     },
 
     // Cierra la sesión eliminando los datos del usuario del estado y del navegador.

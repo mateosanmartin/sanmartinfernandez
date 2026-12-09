@@ -50,6 +50,7 @@ import bcrypt from "bcrypt"
 import pacientesRutas from "./rutas/pacientes.rutas.js"; //importa el modelo de paciente
 import doctoresRutas from "./rutas/doctores.rutas.js";
 import citasRutas from "./rutas/citas.rutas.js";
+import usuariosRutas from "./rutas/usuarios.rutas.js";
 import Usuario from "./modelos/Usuario.js";
 
 /*
@@ -128,6 +129,7 @@ app.use(express.json()); //para que pueda leer json
 app.use("/api/pacientes", pacientesRutas); //usa el modelo de paciente
 app.use("/api/doctores", doctoresRutas);
 app.use("/api/citas", citasRutas);
+app.use("/api/auth", usuariosRutas);
 
 /*
   PUERTO DEL SERVIDOR
@@ -291,6 +293,7 @@ async function iniciaServer() {
       dbName: "bbdd",
     });
     console.log("Conectado a MongoDB");
+    await Usuario.init();
     await creaAdmin()
     app.listen(PORT, () => {
       console.log(`Servidor funcionando en http://localhost:${PORT}`);

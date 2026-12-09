@@ -11,7 +11,12 @@ import XestionCitas from "../components/XestionCitas.vue";
 import VistaAcceso from "../components/VistaAcceso.vue";
 import VistaRegistro from "../components/VistaRegistro.vue";
 
+import ServiciosMedicos from "../components/ServiciosMedicos.vue";
+
+import { useauthStore } from "../store/authStore.js";
+
 const routes = [
+  { path: "/servicios-medicos", name: "ServiciosMedicos", component: ServiciosMedicos },
   { path: "/", name: "IniCio", component: IniCio },
   {
     path: "/xestion-pacientes",
@@ -30,6 +35,7 @@ const routes = [
     path: "/xestion-doctores",
     name: "XestionDoctores",
     component: XestionDoctores,
+    meta: { roles: ["admin", "doctor"] },
   },
   {
     path: "/xestion-citas",
@@ -47,6 +53,15 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(),
   routes,
+});
+
+router.beforeEach((to) => {
+  if (!to.meta.roles) return true;
+  const authStore = useauthStore();
+  authStore.comprobarSesion();
+  if (!authStore.estaAutenticado) return { name: "VistaAcceso" };
+  if (!to.meta.roles.includes(authStore.rol)) return { name: "IniCio" };
+  return true;
 });
 
 export default router;

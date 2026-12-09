@@ -3,6 +3,29 @@ import bcrypt from "bcrypt"
 import jwt from "jsonwebtoken"
 import Usuario from "../modelos/Usuario.js"
 
+import Doctor from "../modelos/Doctor.js";
+import Paciente from "../modelos/Paciente.js";
+
+const validarDniNie = (valor) => {
+  const letras = "TRWAGMYFPDXBNJZSQVHLCKE";
+  const dniRegex = /^[0-9]{8}[A-Z]$/;
+  const nieRegex = /^[XYZ][0-9]{7}[A-Z]$/;
+
+  valor = valor.toUpperCase();
+
+  if (dniRegex.test(valor)) {
+    const numero = parseInt(valor.slice(0, 8), 10);
+    const letra = valor.charAt(8);
+    return letra === letras[numero % 23]; //sale con true si es válido
+  } else if (nieRegex.test(valor)) {
+    const nie = valor.replace("X", "0").replace("Y", "1").replace("Z", "2");
+    const numero = parseInt(nie.slice(0, 8), 10);
+    const letra = valor.charAt(8);
+    return letra === letras[numero % 23]; //sale con true si es válido
+  }
+  return false;
+};
+
 const router = express.Router()
 
 const JWT_SECRET = process.env.JWT_SECRET
@@ -13,26 +36,27 @@ if (!JWT_SECRET) {
 }
 
 router.post("/registro", async (req, res) => {
-    const {dniusu, mailusu, passusu} = req.body
-    if (!dniusu || !mailusu || !passusu) {
-        return res.status(400).json({ error: "Todos los campos son obligatorios"})
+    const dniusu = String(req.body.dniusu || "").trim().toUpperCase();
+    const mailusu = String(req.body.mailusu || "").trim().toLowerCase();
+    const { passusu, repetirPassword } = req.body;
+    if (!validarDniNie(dniusu) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mailusu) ||
+        typeof passusu !== "string" || passusu.length < 6 || passusu !== repetirPassword) {
+        return res.status(400).json({message: "Datos de registro no válidos"});
     }
-
     try {
-        const existeUser = await Usuario.findOne({dniusu})
-        if (existeUser) {
-            return res.status(400).json({error: "El usuario ya existe"})
-        } else {
-            const haseadaPassword = await bcrypt.hash(passusu, 10)
-            const nuevoUsuario = new Usuario({dniusu, mailusu, passusu: haseadaPassword})
-            await nuevoUsuario.save()
-            res.status(201).json({message: "Usuario registrado correctamente"
-            })
-        }
+        const existeUser = await Usuario.findOne({ $or: [{dniusu}, {mailusu}] });
+        if (existeUser) return res.status(409).json({message: "El DNI o correo ya está registrado"});
+        const doctor = await Doctor.findOne({maildoc: mailusu}).collation({locale: "es", strength: 2});
+        const paciente = await Paciente.findOne({dnipac: dniusu});
+        const rol = doctor ? "doctor" : "paciente";
+        const haseadaPassword = await bcrypt.hash(passusu, 10);
+        await Usuario.create({dniusu, mailusu, passusu: haseadaPassword, rol});
+        return res.status(201).json({message: "Usuario registrado correctamente"});
     } catch (error) {
-        res.status(500).json({message: "Error al registrar el usuario"})
+        if (error.code === 11000) return res.status(409).json({message: "El DNI o correo ya está registrado"});
+        return res.status(500).json({message: "Error al registrar el usuario"});
     }
-})
+});
 
 // INICIO DE SESIÓN
 
@@ -44,7 +68,7 @@ router.post("/login", async (req, res) => {
   // dniusu, mailusu  Si no se recibe ninguno, se utiliza una cadena vacía.
   const identificador = (
   req.body.usuario ||
-  req.body.dniusu.toUpperCase() ||
+  req.body.dniusu ||
   req.body.mailusu ||
   ""
 ).trim();
@@ -101,12 +125,18 @@ router.post("/login", async (req, res) => {
     //
     // El token se firma utilizando la clave secreta JWT_SECRET
     // y tendrá una duración de 8 horas.
+    let rol = "paciente";
+    if (usuario.rol === "admin") rol = "admin";
+    else if (identificador.includes("@")) {
+      if (await Doctor.findOne({maildoc: identificador.toLowerCase()}).collation({locale: "es", strength: 2})) rol = "doctor";
+    } else if (await Paciente.findOne({dnipac: identificador.toUpperCase()})) rol = "paciente";
+
     const token = jwt.sign(
       {
         id: usuario._id,
         dniusu: usuario.dniusu,
         mailusu: usuario.mailusu,
-        rol: usuario.rol,
+        rol,
       },
       JWT_SECRET,
       { expiresIn: "8h" }
@@ -126,7 +156,7 @@ router.post("/login", async (req, res) => {
       token,
       dniusu: usuario.dniusu,
       mailusu: usuario.mailusu,
-      rol: usuario.rol,
+      rol,
     });
 
   } catch (error) {

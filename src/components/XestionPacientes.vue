@@ -342,7 +342,6 @@
             id="provincia"
             v-model="novoPaciente.propac"
             @change="novoPaciente.munipac = ''; cargarMunicipios()"
-            required
           >
             <!-- Opción inicial con valor vacío. -->
             <option value="">Seleccionar</option>
@@ -599,7 +598,6 @@
             novoPaciente.nomepac === '' ||
             !dniValido ||
             !telefonoValido ||
-            novoPaciente.propac === '' ||
             novoPaciente.lodpac === false
           "
         >
@@ -1460,7 +1458,7 @@ async function guardarPaciente() {
     const pacienteParaGuardar = { ...novoPaciente };
 
     if (
-      !provincias.value.some(
+      pacienteParaGuardar.propac && !provincias.value.some(
         (p) => p.nm === pacienteParaGuardar.propac
       )
     ) {
@@ -1469,7 +1467,7 @@ async function guardarPaciente() {
     }
 
     if (
-      !municipios.value.some(
+      pacienteParaGuardar.munipac && !municipios.value.some(
         (m) => m.nm === pacienteParaGuardar.munipac
       )
     ) {

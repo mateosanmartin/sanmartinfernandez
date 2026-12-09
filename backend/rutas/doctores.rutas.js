@@ -4,7 +4,23 @@ import express from "express";
 import Doctor from "../modelos/Doctor.js";
 
 // Creamos el enrutador para las operaciones con doctores.
+import { autenticar, permitirRoles } from "../middleware/autenticacion.js";
+
 const router = express.Router();
+
+// O doctor só pode consultar a súa propia ficha.
+router.get("/me", autenticar, permitirRoles("doctor"), async (req, res) => {
+  try {
+    const doctor = await Doctor.findOne({ maildoc: req.usuario.mailusu }).collation({ locale: "es", strength: 2 });
+    if (!doctor) return res.status(404).json({ mensaje: "Ficha de doctor no encontrada" });
+    return res.json(doctor);
+  } catch (error) {
+    return res.status(500).json({ mensaje: "Error al obtener la ficha del doctor" });
+  }
+});
+
+// O resto das operacións son exclusivas do administrador.
+router.use(autenticar, permitirRoles("admin"));
 
 // OBTENER TODOS LOS DOCTORESS
 /*

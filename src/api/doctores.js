@@ -1,5 +1,16 @@
 
 import axios from "axios";
+import { useauthStore } from "../store/authStore.js";
+
+function configAutenticacion() {
+  const token = useauthStore().token;
+  return token ? { headers: { Authorization: `Bearer ${token}` } } : {};
+}
+
+export async function getMiDoctor() {
+  const res = await axios.get(`${API_URL}/doctores/me`, configAutenticacion());
+  return res.data;
+}
 
 // Dirección base de las peticiones al backend.
 const API_URL = "http://localhost:3000/api";
@@ -11,7 +22,7 @@ const API_URL = "http://localhost:3000/api";
   Devuelve el documento creado en MongoDB.
 */
 export async function saveDoctor(doctor) {
-  const res = await axios.post(`${API_URL}/doctores`, doctor);
+  const res = await axios.post(`${API_URL}/doctores`, doctor, configAutenticacion());
   return res.data;
 }
 
@@ -31,7 +42,7 @@ export async function saveDoctor(doctor) {
   sort() modifica el array sobre el que se ejecuta.
 */
 export async function getDoctores() {
-  const res = await axios.get(`${API_URL}/doctores`);
+  const res = await axios.get(`${API_URL}/doctores`, configAutenticacion());
 
   res.data.sort((a, b) =>
     a.apeldoc.localeCompare(
@@ -55,7 +66,7 @@ export async function getDoctores() {
 */
 export async function getDoctorByEspecialidad(especialidad) {
   const res = await axios.get(
-    `${API_URL}/doctores/especialidad/${encodeURIComponent(especialidad)}`
+    `${API_URL}/doctores/especialidad/${encodeURIComponent(especialidad)}`, configAutenticacion()
   );
 
   return res.data;
@@ -68,7 +79,7 @@ export async function getDoctorByEspecialidad(especialidad) {
   doctor: objeto con los datos actualizados.
 */
 export async function modifyDoctor(id, doctor) {
-  const res = await axios.put(`${API_URL}/doctores/${id}`, doctor);
+  const res = await axios.put(`${API_URL}/doctores/${id}`, doctor, configAutenticacion());
   return res.data;
 }
 
@@ -76,6 +87,6 @@ export async function modifyDoctor(id, doctor) {
   DELETE: eliminar un doctor mediante su _id.
 */
 export async function deleteDoctor(id) {
-  const res = await axios.delete(`${API_URL}/doctores/${id}`);
+  const res = await axios.delete(`${API_URL}/doctores/${id}`, configAutenticacion());
   return res.data;
 }

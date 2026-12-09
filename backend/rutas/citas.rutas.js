@@ -58,7 +58,7 @@ const router = express.Router();
 
   PASO 5: ORDENAR
 
-  sort({ fecha: 1, hora: 1 }):
+  sort({ fecha: -1, hora: -1 }):
 
   Ordena primero por fecha y después por hora.
 
@@ -84,7 +84,7 @@ router.get("/", async (req, res) => {
 
     const citas = await Cita.find(filtro)
       .populate("doctorId", "nomedoc apeldoc")
-      .sort({ fecha: 1, hora: 1 });
+      .sort({ fecha: -1, hora: -1 });
 
     res.json(citas);
 

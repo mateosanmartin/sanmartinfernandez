@@ -274,7 +274,7 @@ watch(
 
 watch(
   () => doctorStore.doctorId,
-  () => limpiarFormulario(),
+  async () => { limpiarFormulario(); await cargarCitas(); },
 );
 
 watch(listarTodas, () => cargarCitas());
@@ -286,15 +286,14 @@ async function cargarCitas() {
       return;
     }
 
-    if (!pacienteStore.dnipac) {
+    if (!pacienteStore.dnipac && !doctorStore.doctorId) {
       citas.value = [];
       return;
     }
-
     const todasLasCitas = await getCitas(pacienteStore.dnipac);
-
-    citas.value = todasLasCitas.filter(
-      (cita) => cita.pacienteDNI === pacienteStore.dnipac,
+    citas.value = todasLasCitas.filter((cita) =>
+      (!pacienteStore.dnipac || cita.pacienteDNI === pacienteStore.dnipac) &&
+      (!doctorStore.doctorId || String(cita.doctorId?._id || cita.doctorId) === String(doctorStore.doctorId))
     );
   } catch (error) {
     console.error("Error ao cargar citas:", error);

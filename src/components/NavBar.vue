@@ -26,7 +26,7 @@
       <img> muestra el archivo logo.png.
     -->
     <div class="logo">
-      <RouterLink to="/"><img src="/logo.png" alt="logo"></RouterLink>
+      <RouterLink to="/" @click="isOpen = false"><img src="/logo.png" alt="logo"></RouterLink>
     </div>
 
     <!--
@@ -83,18 +83,21 @@
 
     <!-- MODIFICADO -->
     <ul :class="['menu', { open: isOpen }]">
-      <li><RouterLink to="/">Inicio</RouterLink></li>
+      <li><RouterLink to="/" @click="isOpen = false">Inicio</RouterLink></li>
+      <li><RouterLink to="/servicios-medicos" @click="isOpen = false">Servizos Médicos</RouterLink></li>
       <!-- Enlace al componente de gestión de pacientes. -->
-      <li><RouterLink to="/xestion-pacientes">Pacientes</RouterLink></li>
+      <li><RouterLink to="/xestion-pacientes" @click="isOpen = false">Pacientes</RouterLink></li>
 
       <!-- Enlace al componente de gestión de doctores. -->
-      <li><RouterLink to="/xestion-doctores">Doctores</RouterLink></li>
+      <li v-if="authStore.estaAutenticado && (authStore.esAdmin || authStore.esDoctor)"><RouterLink to="/xestion-doctores" @click="isOpen = false">Doctores</RouterLink></li>
 
       <!-- Enlace al componente de gestión de citas. -->
-      <li><RouterLink to="/xestion-citas">Citas</RouterLink></li>
+      <li><RouterLink to="/xestion-citas" @click="isOpen = false">Citas</RouterLink></li>
       <!-- Enlace a la página Sobre nós. -->
-      <li><RouterLink to="/sobrenos">Sobre nós</RouterLink></li>
-      <li><RouterLink to="/vista-acceso">Acceso</RouterLink></li>
+      <li><RouterLink to="/sobrenos" @click="isOpen = false">Sobre nós</RouterLink></li>
+      <li v-if="!authStore.estaAutenticado"><RouterLink to="/vista-acceso" @click="isOpen = false">Acceso</RouterLink></li>
+      <li v-if="!authStore.estaAutenticado"><RouterLink to="/vista-registro" @click="isOpen = false">Rexistro</RouterLink></li>
+      <li v-else><span>{{ authStore.rol || authStore.dniusu }}</span> · <button class="salir" @click="authStore.logout(); isOpen = false">Pechar sesión</button></li>
     </ul>
   </nav>
 </template>
@@ -109,7 +112,7 @@
   Vue actualiza automáticamente las partes
   del template que dependen de ella.
 */
-import { ref } from "vue"; // será boolean
+import { ref, onMounted, onUnmounted, watch } from "vue"; // será boolean
 
 /*
   VARIABLE REACTIVA: isOpen
@@ -132,6 +135,16 @@ import { ref } from "vue"; // será boolean
 
   @click="isOpen = !isOpen"
 */
+import { useRouter } from "vue-router";
+import { useauthStore } from "../store/authStore.js";
+const authStore = useauthStore();
+const router = useRouter();
+watch(() => authStore.estaAutenticado, (activa) => {
+  if (!activa && router.currentRoute.value.meta.roles) router.push("/vista-acceso");
+});
+let intervalo;
+onMounted(() => { authStore.comprobarSesion(); intervalo = setInterval(() => authStore.comprobarSesion(), 1000); });
+onUnmounted(() => clearInterval(intervalo));
 const isOpen = ref(false); // actívase cuando fago click
 </script>
 
@@ -308,7 +321,7 @@ const isOpen = ref(false); // actívase cuando fago click
 */
 
 /* NUEVO (responsive) */
-@media (max-width: 768px) {
+@media (max-width: 1100px) {
 
   /*
     En pantallas pequeñas, el botón
@@ -364,4 +377,5 @@ const isOpen = ref(false); // actívase cuando fago click
     display: flex;
   }
 }
+.salir { background: none; border: 0; color: white; cursor: pointer; font: inherit; }
 </style>

@@ -63,4 +63,4 @@ const pinia = createPinia()
   La aplicación empieza a renderizarse
   cuando se ejecuta mount().
 */
-createApp(App).use(router).use(pinia).mount("#app");
+createApp(App).use(pinia).use(router).mount("#app");

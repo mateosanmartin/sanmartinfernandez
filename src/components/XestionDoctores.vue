@@ -8,7 +8,20 @@
     La clase xestion-doctores aplica los estilos
     CSS definidos en el componente.
   -->
-  <div class="xestion-doctores">
+  <div v-if="authStore.estaAutenticado && authStore.esDoctor" class="xestion-doctores">
+    <h4>🩺 Os meus datos</h4>
+    <p v-if="errorFicha">{{ errorFicha }}</p>
+    <div v-else-if="miDoctor" class="ficha-doctor">
+      <p><strong>Nome:</strong> {{ miDoctor.nomedoc }}</p>
+      <p><strong>Apelidos:</strong> {{ miDoctor.apeldoc }}</p>
+      <p><strong>Correo:</strong> {{ miDoctor.maildoc }}</p>
+      <p><strong>Móbil:</strong> {{ miDoctor.movildoc }}</p>
+      <p><strong>Especialidade:</strong> {{ miDoctor.espedoc }}</p>
+      <p><strong>Colexiado:</strong> {{ miDoctor.coledoc ? "Si" : "Non" }}</p>
+    </div>
+    <p v-else>Cargando os teus datos...</p>
+  </div>
+  <div v-else-if="authStore.estaAutenticado && authStore.esAdmin" class="xestion-doctores">
     <h4>🩺 Xestión de doctores</h4>
 
     <!--
@@ -662,6 +675,7 @@ import { obtenerEspecialidades } from "../api/especialidades.js";
   deleteDoctor: elimina un doctor.
 */
 import {
+  getMiDoctor,
   saveDoctor,
   getDoctores,
   getDoctorByEspecialidad,
@@ -686,6 +700,7 @@ import {
 import { generarPDF } from "../utils/pdf.js";
 
 // Store de Pinia para compartir el doctor seleccionado.
+import { useauthStore } from "../store/authStore.js";
 import { useDoctorStore } from "../store/doctorStore.js";
 
 /*
@@ -695,6 +710,9 @@ import { useDoctorStore } from "../store/doctorStore.js";
   sus datos desde otros componentes, como XestionCitas.
 */
 const doctorStore = useDoctorStore();
+const authStore = useauthStore();
+const miDoctor = ref(null);
+const errorFicha = ref("");
 
 // LISTAS
 
@@ -881,6 +899,15 @@ const hayErrorValidacion = computed(() => mensajeValidacion.value !== "");
   async permite utilizar await dentro de la función.
 */
 onMounted(async () => {
+  if (authStore.esDoctor) {
+    try {
+      miDoctor.value = await getMiDoctor();
+    } catch (error) {
+      errorFicha.value = error.response?.data?.mensaje || "Erro ao cargar a ficha.";
+    }
+    return;
+  }
+  if (!authStore.esAdmin) return;
   try {
     especialidades.value = await obtenerEspecialidades();
     await cargarDoctores();
@@ -1823,4 +1850,9 @@ td button:active {
   accent-color: #348358;
 }
 
+.ficha-doctor {
+  padding: 1rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
 </style>

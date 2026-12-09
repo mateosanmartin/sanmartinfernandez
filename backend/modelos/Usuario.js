@@ -8,6 +8,7 @@ const usuarioSchema = new mongoose.Schema(
         },
         mailusu: {
             type: String,
+            unique: true,
             required: true
         },
         passusu: {
@@ -18,7 +19,6 @@ const usuarioSchema = new mongoose.Schema(
         rol: {
             type: "String",
             enum: ["admin", "doctor", "paciente"],
-            required: true,
             default: "paciente"
         }
     },
